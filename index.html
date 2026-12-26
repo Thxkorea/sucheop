@@ -253,7 +253,7 @@ nav .plus svg{stroke-width:2.6}
 .tool .sp{flex:1}
 #e-star.on svg{fill:var(--acc);stroke:var(--acc)}
 </style>
-<div id="ed" hidden role="dialog" aria-modal="true" aria-label="편집">
+<div id="ed" hidden role="dialog" aria-modal="true" aria-label="편집"><i id="e-cap" aria-hidden="true"></i>
   <div class="bar"><button class="ib" data-a="closeed" aria-label="뒤로"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
     <div class="seg" id="e-kind"><button data-k="note">메모</button><button data-k="todo">할일</button></div><span style="flex:1;text-align:right;font-size:13px" id="e-saved" aria-live="polite"></span><button id="e-ok" data-a="closeed">완료</button></div>
   <div class="meta">
@@ -590,6 +590,12 @@ nav button{height:62px;font-size:13px}
 #e-kb{display:none;align-items:center;gap:6px;height:44px;padding:0 10px;font-size:15px;font-weight:600;color:var(--acc)}
 #ed.typing #e-kb{display:flex}
 #e-body{padding-bottom:88px;scroll-padding-bottom:60px}
+/* 아이폰 홈 화면 앱: iOS가 맨 위 약 40px을 흐리게 덮으므로 윗줄을 내리고, 단색 띠를 고정해 흐림을 막는다 */
+#e-cap{display:none}
+@supports(-webkit-touch-callout:none){@media(display-mode:standalone) and (max-width:760px){
+#e-cap{display:block;position:fixed;top:0;left:0;right:0;height:16px;background:var(--soft);z-index:1;pointer-events:none}
+#ed .bar{padding-top:calc(env(safe-area-inset-top,0px) + 28px);min-height:calc(env(safe-area-inset-top,0px) + 76px)}
+}}
 </style>
 </div>
 <script src="app.js"></script>

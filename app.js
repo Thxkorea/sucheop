@@ -163,7 +163,7 @@ const V = {
     const [y, m] = ui.ym.split("-").map(Number), first = new Date(y, m - 1, 1), st = addD(ds(first), -first.getDay());
     const wk = Math.ceil((first.getDay() + new Date(y, m, 0).getDate()) / 7), t = today(), B = byDate();
     $("c-title").textContent = `${y}년 ${m}월`; $("c-pick").value = ui.ym;
-    const g = $("cal"), fit = Math.max(1, Math.floor((g.clientHeight / wk - 27) / 19));
+    const g = $("cal"), big = matchMedia("(min-width:428px) and (max-width:480px) and (orientation:portrait)").matches, fit = Math.max(1, Math.floor((g.clientHeight / wk - (big ? 30 : 27)) / (big ? 22 : 19)));
     let h = "";
     for (let k = 0; k < wk * 7; k++) {
       const s = addD(st, k), w = k % 7, H = holOf(s), L = B[s] || [], sf = shift(s), room = w === 0 ? fit - 1 : fit;
@@ -405,7 +405,7 @@ let seen = today();
 function leave() { if (cur) { const a = document.activeElement; ui.caret = a === $("e-body") || a === $("e-title") ? [a.id, a.selectionStart, $("e-body").scrollTop] : ["", 0, $("e-body").scrollTop]; if (edT) flush(); } keep(); }
 addEventListener("pagehide", leave);
 document.addEventListener("visibilitychange", () => { if (document.hidden) leave(); else if (seen !== today()) { seen = today(); render(); } });
-new ResizeObserver(() => { if (ui.tab === "cal" && !cur) V.cal(); }).observe($("cal"));
+new ResizeObserver(() => { if (folders.length && ui.tab === "cal" && !cur) V.cal(); }).observe($("cal"));
 
 /* ---------- 예시 (시험판 전용) ---------- */
 function seed() {
@@ -431,7 +431,7 @@ function seed() {
 (async () => {
   idb = await openDB();
   for (const i of await readAll()) items.set(i.id, i);
-  folders = await readKV("folders") || [["f0", "기본 폴더", 0], ["f1", "기본 할일 폴더", 1], ["f2", "Work", 2], ["f3", "Travel diary", 5], ["f4", "Shopping", 3], ["f5", "Study", 4], ["f6", "My Idea", 7]].map(([id, name, c]) => ({ id, name, color: COL[c] }));
+  folders = await readKV("folders") || [["f0", "일상 메모", 0], ["f1", "할일", 1], ["f2", "업무노트", 2], ["f3", "Travel diary", 5], ["f4", "장보기", 3], ["f5", "Study", 4], ["f6", "My Idea", 7]].map(([id, name, c]) => ({ id, name, color: COL[c] }));
   cfg = { ...cfg, ...(await readKV("cfg") || {}) };
   if (TRIAL) { const s = await readKV("sample"); if (!s && !items.size) { const L = seed(); L.forEach(i => items.set(i.id, i)); write(L); writeKV("sample", "on"); sample = true; } else sample = s === "on" && all(i => i.id.startsWith("sample")).length > 0; }
   const d = LS.get("draft"); // 강제 종료 직전에 쓰던 글 되살리기

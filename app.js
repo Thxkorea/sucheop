@@ -12,7 +12,6 @@ const today = () => ds(new Date());
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 const WD = "일월화수목금토";
 const COL = ["#2f66c4", "#0a7f80", "#4c7d1c", "#c8432f", "#8a3f8f", "#a8650a", "#b93a6d", "#55607f"];
-const SKINS = 8;
 const LS = {
   get(k) { try { return JSON.parse(localStorage.getItem("sucheop." + k)); } catch { return null; } },
   set(k, v) { try { v === null ? localStorage.removeItem("sucheop." + k) : localStorage.setItem("sucheop." + k, JSON.stringify(v)); } catch {} }
@@ -204,11 +203,11 @@ function paintEd() {
   const i = cur, t = i.kind === "todo";
   $("e-folder").value = fold(i.folder).id; $("ed").style.setProperty("--c", fold(i.folder).color);
   document.querySelectorAll("#e-kind button").forEach(b => b.classList.toggle("on", b.dataset.k === i.kind));
-  $("e-ck").hidden = !t; $("e-ck").classList.toggle("on", !!i.done); $("e-replab").style.visibility = t ? "" : "hidden";
+  $("e-ck").hidden = !t; $("e-ck").classList.toggle("on", !!i.done); $("e-replab").hidden = !t; metaMark();
   $("e-title").placeholder = t ? "할일" : "제목 (없어도 됩니다)"; $("e-body").placeholder = t ? "상세 내용" : "내용";
   $("e-paper").className = "s" + (i.skin | 0); $("e-star").classList.toggle("on", i.star);
-  $("e-sw").innerHTML = Array.from({ length: SKINS }, (_, k) => `<button class="sw ${k === (i.skin | 0) ? "on" : ""}" data-s="${k}" aria-label="배경 ${k + 1}"><i class="s${k}"></i></button>`).join("");
 }
+const metaMark = () => { $("e-datelab").classList.toggle("has", !!$("e-date").value); $("e-timelab").classList.toggle("has", !!$("e-time").value); };
 const blank = i => !i.title.trim() && !i.body.trim();
 function edit(ch, now) { // 글자마다: 임시본은 즉시, 본 저장은 0.25초 뒤
   if (!cur) return;
@@ -228,7 +227,19 @@ function closeEd() {
 }
 function compose(kind, o) { openEd(mk({ kind, folder: kind === "todo" ? "f1" : "f0", date: today(), ...o }), true); }
 function fitVV() { const v = window.visualViewport, e = $("ed"); if (e.hidden || !v || v.scale > 1.01) return; const kb = innerHeight - v.height > 120; e.style.height = kb ? v.height + "px" : ""; e.style.top = kb ? v.offsetTop + "px" : ""; }
-window.visualViewport?.addEventListener("resize", fitVV); window.visualViewport?.addEventListener("scroll", fitVV);
+// 커서 아래로 한 줄 넘게 비워 둔다. 본문과 같은 모양의 숨은 상자로 커서 높이를 잰다
+let mir = null, folT = 0;
+function follow() { cancelAnimationFrame(folT); folT = requestAnimationFrame(() => {
+  const b = $("e-body"); if (document.activeElement !== b || b.selectionStart !== b.selectionEnd) return;
+  if (!mir) { mir = document.createElement("div"); mir.setAttribute("aria-hidden", "true"); $("app").append(mir); }
+  const s = getComputedStyle(b), lh = parseFloat(s.lineHeight) || 28;
+  mir.style.cssText = `position:absolute;visibility:hidden;pointer-events:none;left:0;top:0;height:0;overflow:hidden;box-sizing:border-box;white-space:pre-wrap;overflow-wrap:break-word;width:${b.clientWidth}px;padding:${s.paddingTop} ${s.paddingRight} 0 ${s.paddingLeft};font:${s.font};letter-spacing:${s.letterSpacing};word-break:${s.wordBreak}`;
+  mir.textContent = b.value.slice(0, b.selectionStart); const mk = document.createElement("span"); mk.textContent = "\u200b"; mir.append(mk);
+  const y = mk.offsetTop, low = y + lh * 2.6 - b.clientHeight;
+  if (b.scrollTop < low) b.scrollTop = low; else if (b.scrollTop > y - 4) b.scrollTop = Math.max(0, y - lh);
+}); }
+window.visualViewport?.addEventListener("resize", () => { fitVV(); follow(); });
+window.visualViewport?.addEventListener("scroll", fitVV);
 
 /* ---------- 할일 완료, 반복, 삭제 ---------- */
 function nextDate(s, r) {
@@ -336,6 +347,7 @@ const A = {
     else if (ui.tab === "todo") compose("todo", { date: whenDate() });
     else compose("note", ui.tab === "notes" && folders.some(f => f.id === ui.folder) ? { folder: ui.folder } : {});
   },
+  hidekb() { document.activeElement?.blur?.(); },
   star() { edit({ star: !cur.star }, 1); paintEd(); },
   edck() { if (blank(cur)) return; tick(cur.id); if (cur) { $("e-rep").value = cur.rep; paintEd(); } },
   del() { const i = cur; if (blank(i)) return closeEd(); i.trash = Date.now(); LS.set("draft", null); clearTimeout(edT); edT = 0; write([i]); closeEd(); toast("휴지통으로 옮겼습니다", () => { i.trash = 0; put(i); }); },
@@ -369,7 +381,6 @@ document.addEventListener("click", e => {
   else if (d.more) { lim[d.more] = (lim[d.more] || +d.step) + +d.step * 3; d.more === "find" ? drawFind() : V[ui.tab](); }
   else if (d.back) { const i = items.get(d.back); if (fm === "arch") i.arch = false; else i.trash = 0; put(i); toast("복원했습니다"); }
   else if (d.k) { if (b.parentNode.id === "d-kind") { ui.dkind = d.k; drawDay(); keep(); $("q-day").focus(); } else { edit({ kind: d.k, folder: cur.folder === "f0" && d.k === "todo" ? "f1" : cur.folder === "f1" && d.k === "note" ? "f0" : cur.folder }, 1); paintEd(); } }
-  else if (d.s) { edit({ skin: +d.s }, 1); paintEd(); }
   else if (d.ef) folderEd(fold(d.ef));
   else if (d.c) { ef.color = d.c; b.parentNode.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); }
 });
@@ -382,10 +393,14 @@ document.addEventListener("submit", e => {
   if (q === "day" || q === "todo") n.focus();
 });
 $("e-title").addEventListener("input", e => edit({ title: e.target.value }));
-$("e-body").addEventListener("input", e => edit({ body: e.target.value }));
+$("e-body").addEventListener("input", e => { edit({ body: e.target.value }); follow(); });
+$("ed").addEventListener("focusin", e => { if (e.target === $("e-body") || e.target === $("e-title")) { $("ed").classList.add("typing"); follow(); setTimeout(follow, 350); } });
+$("ed").addEventListener("focusout", () => $("ed").classList.remove("typing"));
+$("e-kb").addEventListener("mousedown", e => e.preventDefault());
+document.addEventListener("selectionchange", follow);
 $("e-title").addEventListener("keydown", e => { if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); $("e-body").focus(); } });
-$("e-date").addEventListener("change", e => edit({ date: e.target.value }, 1));
-$("e-time").addEventListener("change", e => edit({ time: e.target.value }, 1));
+$("e-date").addEventListener("change", e => { edit({ date: e.target.value }, 1); metaMark(); });
+$("e-time").addEventListener("change", e => { edit({ time: e.target.value }, 1); metaMark(); });
 $("e-rep").addEventListener("change", e => edit({ rep: e.target.value }, 1));
 $("e-folder").addEventListener("change", e => { edit({ folder: e.target.value }, 1); paintEd(); });
 $("n-folder").addEventListener("change", e => { ui.folder = e.target.value; render(); $("s-notes").scrollTop = 0; });

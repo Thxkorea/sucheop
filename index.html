@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>내 수첩</title>
+<meta name="claude:search" content="메모, 할일, 캘린더를 한 앱에서 쓰는 개인용 수첩 앱. 색깔 폴더가 쌓인 홈, 메모 카드, 할일 목록, 월간 달력이 있고 달력 날짜를 눌러 바로 할일을 입력한다. 음력, 공휴일, 5조 2교대 근무를 표시하고 백업 파일을 저장한다. Personal notes, to-do and calendar planner app.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<!--PWA-->
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="내 수첩">
+<meta name="theme-color" content="#27325e">
+<!--/PWA-->
+<style>
+:root{color-scheme:light;--nav:#27325e;--nav2:#34417a;--bg:#fff;--soft:#f1f2f8;--ink:#1a2140;--sub:#5d6583;--line:#dfe2ee;--acc:#e8481f;--red:#d22f2f;--card:#fff;--dim:#f6f7fb;--now:#ffeae3}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--nav:#1a2246;--nav2:#2a3565;--bg:#10142a;--soft:#1a2040;--ink:#eceefa;--sub:#a0a8c9;--line:#2a3158;--acc:#ff6a42;--red:#ff7b74;--card:#1a2040;--dim:#0c1022;--now:#3b2230}}
+:root[data-theme=dark]{color-scheme:dark;--nav:#1a2246;--nav2:#2a3565;--bg:#10142a;--soft:#1a2040;--ink:#eceefa;--sub:#a0a8c9;--line:#2a3158;--acc:#ff6a42;--red:#ff7b74;--card:#1a2040;--dim:#0c1022;--now:#3b2230}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none;background:var(--nav)}
+body{color:var(--ink);font:16px/1.5 -apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;-webkit-text-size-adjust:100%}
+button,input,select,textarea{font:inherit;color:inherit}
+button{background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation}
+input,select,textarea{border:0;border-radius:0;background:none;outline:0;-webkit-appearance:none;appearance:none}
+:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
+input:focus-visible,textarea:focus-visible{outline:0}
+svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;display:block}
+#app{height:100%;max-width:760px;margin:auto;display:flex;flex-direction:column;background:var(--bg);position:relative;overflow:hidden}
+.view{flex:1;display:flex;flex-direction:column;min-height:0}
+.bar{background:var(--nav);color:#fff;padding:calc(env(safe-area-inset-top,0px) + 4px) 6px 4px;display:flex;align-items:center;min-height:calc(env(safe-area-inset-top,0px) + 52px);flex:none}
+.bar h1{font-size:19px;margin:0 10px;font-weight:700;flex:1;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ib{width:44px;height:44px;display:grid;place-items:center;flex:none}
+.scr{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;min-height:0}
+.quick{display:flex;align-items:center;gap:4px;padding:6px 6px 6px 16px;border-bottom:1px solid var(--line);flex:none}
+.quick input{flex:1;height:44px}
+.quick input::placeholder,textarea::placeholder,.ttl::placeholder{color:var(--sub);opacity:.85}
+.send{height:40px;padding:0 16px;background:var(--acc);color:#fff;border-radius:8px;font-weight:700;flex:none;font-size:15px}
+:root[data-theme=dark] .send{color:#2a0d04}
+.seg{display:flex;background:var(--soft);border-radius:9px;padding:3px;flex:none}
+.seg button{height:38px;padding:0 13px;border-radius:7px;color:var(--sub);font-size:15px}
+.seg .on{background:var(--card);color:var(--ink);font-weight:700;box-shadow:0 1px 3px #0003}
+.empty{padding:56px 28px;text-align:center;color:var(--sub)}
+.empty b{display:block;color:var(--ink);font-size:18px;margin-bottom:4px}
+.more{display:block;width:100%;height:52px;color:var(--sub)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+
+<style>
+#v-home{background:var(--nav);color:#fff}
+.hello{padding:2px 20px 16px;display:flex;align-items:flex-end;gap:12px}
+.hello b{font-size:40px;line-height:1.05;letter-spacing:-.02em;flex:1;font-weight:800}
+.hello span{text-align:right;font-size:14px;line-height:1.45;color:#d5daf2}
+.hello em{font-style:normal;font-weight:700;color:#fff}
+#v-home .quick{margin:0 16px;background:#fff;color:#1a2140;border-radius:10px;border:0;padding:4px 5px 4px 14px}
+#v-home .quick input::placeholder{color:#5d6583}
+#v-home .send{color:#fff;background:#e8481f}
+.lab{display:flex;justify-content:space-between;align-items:center;padding:18px 20px 8px;font-size:15px;color:#d5daf2}
+.lab button{color:#fff;height:32px;padding:0 4px}
+.rec{display:flex;gap:10px;overflow-x:auto;padding:0 16px 6px;scrollbar-width:none}
+.rec::-webkit-scrollbar{display:none}
+.rec .card{width:112px;height:112px;flex:none}
+.fold{padding:0 16px 20px}
+.f{display:block;width:100%;position:relative;height:66px;margin-top:18px;text-align:left;color:#fff}
+.f+.f{margin-top:0}
+.f i{position:absolute;top:-13px;height:16px;width:23%;border-radius:8px 8px 0 0;background:inherit}
+.f{background:var(--c);border-radius:8px 8px 0 0;box-shadow:0 -1px 0 #0002}
+.f:nth-child(n+2){border-top:1px solid #0003}
+.f:last-child{border-radius:8px}
+.f span{display:flex;align-items:center;height:66px;padding:0 18px;font-size:18px;font-weight:600}
+.f u{flex:1;text-decoration:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.f small{font-size:15px;font-weight:500}
+.note{margin:14px 16px 0;padding:10px 6px 10px 14px;border-radius:10px;background:var(--nav2);font-size:14px;display:flex;align-items:center;gap:8px;line-height:1.4}
+.note p{margin:0;flex:1}
+.note button{height:40px;padding:0 12px;font-weight:700;flex:none;color:#fff}
+</style>
+<section class="view" id="v-home" hidden>
+  <div class="bar" style="background:none">
+    <button class="ib" data-a="settings" aria-label="설정"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2.2"/><circle cx="8" cy="17" r="2.2"/></svg></button>
+    <h1></h1>
+    <button class="ib" data-a="search" aria-label="검색"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg></button>
+  </div>
+  <div class="scr" id="s-home">
+    <div class="hello"><b id="h-date"></b><span id="h-info"></span></div>
+    <form class="quick" data-q="home"><input id="q-home" placeholder="빠른 메모" autocomplete="off" enterkeyhint="done"><button class="send">추가</button></form>
+    <div id="h-note"></div>
+    <div class="lab"><span>최근</span></div>
+    <div class="rec" id="h-rec"></div>
+    <div class="lab"><span>폴더</span><button data-a="newfolder">폴더 추가</button></div>
+    <div class="fold" id="h-fold"></div>
+  </div>
+</section>
+
+<style>
+.fs{flex:1;position:relative;display:flex;align-items:center;margin-left:4px}
+.fs select{font-size:19px;font-weight:700;height:44px;padding:0 26px 0 10px;max-width:100%;text-overflow:ellipsis}
+.fs select option{color:#111;background:#fff}
+.fs svg{width:16px;height:16px;margin-left:-24px;pointer-events:none;flex:none}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:12px}
+.card{display:flex;flex-direction:column;justify-content:flex-start;text-align:left;border-radius:6px;padding:10px;height:146px;overflow:hidden;font-size:14px;line-height:1.4;position:relative;color:#1a2140;background:#fff;box-shadow:0 0 0 1px #1a214018,0 1px 3px #1a214022;overflow-wrap:anywhere}
+.card b{display:block;font-size:15px;line-height:1.3;margin-bottom:3px}
+.card p{margin:0;white-space:pre-wrap;opacity:.86}
+.card.done{opacity:.55}.card.done b{text-decoration:line-through}
+.card svg{width:18px;height:18px;float:left;margin:1px 5px 0 0}
+.card .st{position:absolute;right:6px;top:-2px;float:none;margin:0;fill:#e8481f;stroke:none;width:16px}
+#v-notes .scr{background:var(--dim)}
+.s0{background:#fff}.s1{background:#cfe6f5 linear-gradient(#a9d0ea,#e9f4fa)}.s2{background:#ffe9a8}.s3{background:#d5efdc}.s4{background:#ffd8d3}.s5{background:#e2dcf7}.s6{background:#2f3550;color:#fff}.s7{background:#7a4a35;color:#fff}
+.list .card{height:auto;max-height:96px;margin:10px 12px 0}
+</style>
+<section class="view" id="v-notes" hidden>
+  <div class="bar">
+    <div class="fs"><select id="n-folder" aria-label="폴더 선택"></select><svg viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></div>
+    <button class="ib" data-a="layout" aria-label="보기 방식"><svg viewBox="0 0 24 24"><path d="M4 5h7v6H4zM15 5h5v6h-5zM4 15h7v4H4zM15 15h5v4h-5z"/></svg></button>
+    <button class="ib" data-a="search" aria-label="검색"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg></button>
+  </div>
+  <form class="quick" data-q="notes"><input id="q-notes" placeholder="빠른 메모" autocomplete="off" enterkeyhint="done"><button class="send">추가</button></form>
+  <div class="scr" id="s-notes"></div>
+</section>
+
+<style>
+.chips{display:flex;gap:8px;padding:8px 16px;border-bottom:1px solid var(--line);flex:none}
+.chips button{height:36px;padding:0 14px;border-radius:8px;background:var(--soft);color:var(--sub);font-size:15px}
+.chips .on{background:var(--nav2);color:#fff;font-weight:600}
+.gh{display:flex;align-items:center;width:100%;padding:18px 16px 6px;font-weight:700;gap:8px;text-align:left}
+.gh small{font-weight:500;color:var(--sub);font-size:14px;flex:1}
+.gh.late{color:var(--red)}
+.gh a,.gh .lk{font-size:14px;font-weight:600;color:var(--sub);height:32px;padding:0 4px}
+.row{display:flex;align-items:center;min-height:54px;padding-left:4px;border-bottom:1px solid var(--line)}
+.ck{width:46px;height:50px;display:grid;place-items:center;flex:none}
+.ck i{width:23px;height:23px;border:2px solid var(--c,var(--sub));border-radius:6px;display:grid;place-items:center}
+.ck.on i{background:var(--c,var(--sub))}
+.ck svg{width:16px;height:16px;stroke:#fff;stroke-width:3;opacity:0}.ck.on svg{opacity:1}
+.dot i{width:10px;height:10px;border:0;border-radius:3px;background:var(--c)}
+.rt{flex:1;text-align:left;padding:8px 14px 8px 0;line-height:1.35;overflow-wrap:anywhere}
+.rt small{display:block;font-size:13px;color:var(--sub)}
+.done .rt{color:var(--sub);text-decoration:line-through}
+.late small{color:var(--red)}
+</style>
+<section class="view" id="v-todo" hidden>
+  <div class="bar"><h1>할일</h1>
+    <button class="ib" data-a="search" aria-label="검색"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg></button></div>
+  <form class="quick" data-q="todo" style="border:0"><input id="q-todo" placeholder="할일 입력" autocomplete="off" enterkeyhint="done"><button class="send">추가</button></form>
+  <div class="chips" id="t-when"><button type="button" data-w="0">오늘</button><button type="button" data-w="1">내일</button><button type="button" data-w="">날짜 없음</button></div>
+  <div class="scr" id="s-todo"></div>
+</section>
+
+<style>
+.mt{position:relative;flex:1;text-align:center;font-size:20px;font-weight:700;height:44px;display:grid;place-items:center;white-space:nowrap}
+.mt input{position:absolute;inset:0;opacity:0;width:100%;height:100%}
+.wd{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));font-size:13px;text-align:center;color:var(--sub);padding:5px 0 4px;border-bottom:1px solid var(--line);flex:none}
+.wd :first-child{color:var(--red)}
+#cal{flex:1;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);min-height:0;touch-action:pan-y}
+.d{display:block;border-bottom:1px solid var(--line);padding:3px 1.5px 0;overflow:hidden;text-align:center;position:relative;vertical-align:top;align-self:stretch;display:flex;flex-direction:column;justify-content:flex-start}
+.d header{display:flex;align-items:center;justify-content:center;gap:3px;height:23px;font-size:16px;font-weight:600;flex:none}
+.d.sun header b,.d.hol header b{color:var(--red)}.d.sat header b{color:var(--sub)}
+.d.off{background:var(--dim)}.d.off header,.d.off .p{opacity:.45}
+.d.now{background:var(--now)}
+.d.now header b{background:var(--acc);color:#fff;border-radius:6px;padding:0 5px;line-height:21px}
+.d.sel{box-shadow:inset 0 0 0 2px var(--nav2)}
+.sh{font-size:11px;line-height:16px;width:16px;border-radius:4px;color:#fff;font-weight:700}
+.shD{background:#c07a00}.shN{background:#3d55b8}
+.p{height:17px;line-height:17px;font-size:11px;border-radius:4px;background:var(--c);color:#fff;padding:0 3px;margin-bottom:2px;white-space:nowrap;overflow:hidden;text-align:left;flex:none}
+.p.h{background:none;color:var(--red);text-align:center;font-weight:600;padding:0}
+.p.x{opacity:.5;text-decoration:line-through}
+.p.m{background:none;color:var(--sub);text-align:center}
+.p u{display:inline-block;width:8px;height:8px;border:1.3px solid #fff;border-radius:2px;margin-right:3px}
+.lu{position:absolute;bottom:1px;left:0;right:0;font-size:11px;color:var(--sub);line-height:14px}
+</style>
+<section class="view" id="v-cal" hidden>
+  <div class="bar">
+    <button class="ib" data-a="prev" aria-label="이전 달"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <button class="ib" id="c-today" data-a="today" style="font-size:15px;font-weight:600">오늘</button>
+    <label class="mt"><span id="c-title"></span><input type="month" id="c-pick" aria-label="연월 선택"></label>
+    <button class="ib" data-a="search" aria-label="검색"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg></button>
+    <button class="ib" data-a="next" aria-label="다음 달"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+  </div>
+  <div class="wd"><span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span></div>
+  <div id="cal"></div>
+</section>
+
+<style>
+nav{display:grid;grid-template-columns:repeat(5,1fr);background:var(--bg);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px);flex:none}
+nav button{height:58px;display:grid;place-items:center;align-content:center;gap:1px;font-size:13px;line-height:1.3;color:var(--sub);position:relative}
+nav .on{color:var(--ink);font-weight:700}nav .on svg{stroke-width:2.3}
+nav .plus i{width:50px;height:44px;background:var(--acc);border-radius:12px;color:#fff;display:grid;place-items:center}
+nav .plus svg{stroke-width:2.6}
+.bdg{position:absolute;top:4px;left:calc(50% + 6px);background:var(--red);color:#fff;font-size:11px;line-height:17px;min-width:17px;padding:0 4px;border-radius:9px;font-weight:700}
+:root[data-theme=dark] .bdg{color:#2a0808}
+</style>
+<nav>
+  <button data-tab="home"><svg viewBox="0 0 24 24"><path d="M3 9h6l2-3h10v14H3z"/><path d="M3 13h18"/></svg>홈</button>
+  <button data-tab="notes"><svg viewBox="0 0 24 24"><path d="M5 3h14v12l-6 6H5z"/><path d="M19 15h-6v6M9 8h6M9 12h3"/></svg>노트</button>
+  <button class="plus" data-a="plus" aria-label="새로 쓰기"><i><svg viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></svg></i></button>
+  <button data-tab="todo"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 12l3 3 5-6"/></svg>할일<span class="bdg" id="bdg" hidden></span></button>
+  <button data-tab="cal"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 2.5V7M16 2.5V7"/></svg>캘린더</button>
+</nav>
+
+<style>
+.scrim{position:absolute;inset:0;background:#0b1028a0;z-index:5}
+.sheet{position:absolute;left:0;right:0;bottom:0;top:calc(env(safe-area-inset-top,0px) + 13%);background:var(--bg);border-radius:14px 14px 0 0;z-index:6;display:flex;flex-direction:column;overflow:hidden;animation:up .2s ease-out}
+.sheet.fit{top:auto;max-height:88%;padding-bottom:env(safe-area-inset-bottom,0px)}
+@keyframes up{from{transform:translateY(40px);opacity:.4}}
+.sh1{display:flex;align-items:center;padding:8px 6px 4px 18px;flex:none}
+.sh1 h2{flex:1;margin:0;font-size:21px;line-height:1.25}
+.sh1 h2 small{display:block;font-size:14px;font-weight:500;color:var(--sub)}
+.sq{padding:6px 14px 12px;border-bottom:1px solid var(--line);flex:none}
+.sq .seg{margin-bottom:8px}.sq .seg button{flex:1}
+.sq form{display:flex;gap:8px}
+.sq form>input:first-child{flex:1;height:46px;border:1.5px solid var(--line);border-radius:9px;padding:0 12px}
+.sq form>input:first-child:focus{border-color:var(--acc)}
+.sq form .send{height:46px}
+</style>
+<div id="day" hidden><div class="scrim" data-a="closeday"></div>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="d-title">
+    <div class="sh1"><button class="ib" data-a="dprev" aria-label="전날" style="margin-left:-12px"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2 id="d-title"></h2><button class="ib" data-a="dnext" aria-label="다음 날"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button><button class="ib" data-a="closeday" aria-label="닫기"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="sq"><div class="seg" id="d-kind"><button type="button" data-k="todo">할일</button><button type="button" data-k="note">메모</button></div>
+      <form data-q="day"><input id="q-day" autocomplete="off" enterkeyhint="done"><button class="send">추가</button></form></div>
+    <div class="scr" id="s-day"></div>
+  </div></div>
+
+<style>
+#ed{position:absolute;left:0;right:0;top:0;height:100%;background:var(--bg);z-index:8;display:flex;flex-direction:column}
+#ed .bar{background:var(--c)}
+#ed .bar .seg{background:#0003}#ed .bar .seg button{color:#fff}#ed .bar .seg .on{background:#fff;color:#1a2140}
+#e-ok{color:#fff;font-weight:700;padding:0 12px;height:44px}
+.meta{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-bottom:1px solid var(--line);flex:none}
+.meta label{display:flex;align-items:center;height:44px;padding:0 6px 0 14px;font-size:15px;color:var(--sub);gap:8px;border-top:1px solid var(--line)}
+.meta label:nth-child(odd){border-right:1px solid var(--line)}
+.meta label span{flex:none}
+.meta select,.meta input{flex:1;height:42px;color:var(--ink);text-align:left;font-size:16px}
+.meta select option{color:#111;background:#fff}
+.meta input::-webkit-date-and-time-value{text-align:left}
+#e-paper{flex:1;display:flex;flex-direction:column;min-height:0}
+#e-paper.s0{background:var(--bg);color:var(--ink)}
+#e-paper:not(.s0):not(.s6):not(.s7){color:#1a2140}
+.tr{display:flex;align-items:center;flex:none}
+.tr .ck{margin-right:-10px;color:inherit;--c:currentColor}
+.ttl{width:100%;font-size:21px;font-weight:700;padding:14px 18px 6px;height:52px}
+#e-body{flex:1;width:100%;resize:none;padding:6px 18px 24px;font-size:17px;line-height:1.6;display:block}
+#e-paper ::placeholder{color:currentColor;opacity:.55}
+.tool{display:flex;align-items:center;border-top:1px solid var(--line);padding:2px 6px;flex:none;background:var(--bg);gap:0;overflow-x:auto;padding-bottom:max(2px,calc(env(safe-area-inset-bottom,0px) - 8px))}
+.sw{width:34px;height:44px;display:grid;place-items:center;flex:none}
+.sw i{width:24px;height:24px;border-radius:6px;box-shadow:0 0 0 1px #8888}
+.sw.on i{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--acc)}
+.tool .sp{flex:1}
+#e-star.on svg{fill:var(--acc);stroke:var(--acc)}
+</style>
+<div id="ed" hidden role="dialog" aria-modal="true" aria-label="편집">
+  <div class="bar"><button class="ib" data-a="closeed" aria-label="뒤로"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <div class="seg" id="e-kind"><button data-k="note">메모</button><button data-k="todo">할일</button></div><span style="flex:1;text-align:right;font-size:13px" id="e-saved" aria-live="polite"></span><button id="e-ok" data-a="closeed">완료</button></div>
+  <div class="meta">
+    <label style="border-top:0"><span>날짜</span><input type="date" id="e-date"></label><label style="border-top:0"><span>시간</span><input type="time" id="e-time"></label>
+    <label><span>폴더</span><select id="e-folder"></select></label><label id="e-replab"><span>반복</span><select id="e-rep"><option value="">안 함</option><option value="d">매일</option><option value="w">매주</option><option value="m">매월</option><option value="y">매년</option></select></label>
+  </div>
+  <div id="e-paper"><div class="tr"><button class="ck" id="e-ck" data-a="edck" aria-label="완료 표시"><i><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg></i></button><input class="ttl" id="e-title" placeholder="제목" autocomplete="off" enterkeyhint="next"></div>
+    <textarea id="e-body" placeholder="내용"></textarea></div>
+  <div class="tool"><span id="e-sw" style="display:flex"></span><span class="sp"></span>
+    <button class="ib" id="e-star" data-a="star" aria-label="북마크"><svg viewBox="0 0 24 24"><path d="M7 3.5h10v17l-5-4-5 4z"/></svg></button><button class="ib" data-a="del" aria-label="삭제"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button></div>
+</div>
+
+<style>
+#find{position:absolute;inset:0;background:var(--bg);z-index:7;display:flex;flex-direction:column}
+#find .bar input{flex:1;height:40px;background:#ffffff24;border-radius:9px;padding:0 12px;color:#fff;margin-left:8px}
+#find .bar input::placeholder{color:#d5daf2}
+.set{padding:4px 18px;overflow-y:auto}
+.set>button,.set>label{display:flex;width:100%;align-items:center;min-height:54px;border-bottom:1px solid var(--line);text-align:left;gap:10px;padding:8px 0}
+.set span{flex:1}.set small{display:block;color:var(--sub);font-size:13px;line-height:1.4}
+.set select{color:var(--ink);font-weight:600;height:44px;padding:0 4px;text-align:right}
+.set select option{color:#111;background:#fff}
+.pal{display:flex;flex-wrap:wrap;gap:4px;padding:10px 0}
+.pal button{width:44px;height:44px;border-radius:10px;border:4px solid var(--bg);background:var(--c)}
+.pal .on{box-shadow:0 0 0 2px var(--ink)}
+.fi{width:100%;height:48px;border:1.5px solid var(--line);border-radius:9px;padding:0 12px;margin:6px 0}
+.two{display:flex;gap:10px;padding:10px 0 16px}.two button{flex:1;height:48px;border-radius:9px;background:var(--soft);font-weight:700}
+.two .go{background:var(--acc);color:#fff}.two .bad{color:var(--red)}
+#toast{position:absolute;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom,0px) + 72px);background:#1a2140;color:#fff;border-radius:10px;padding:4px 6px 4px 16px;display:flex;align-items:center;min-height:48px;z-index:12;box-shadow:0 4px 18px #0006,0 0 0 1px #fff2}
+#toast span{flex:1;font-size:15px}#toast button{height:40px;padding:0 12px;font-weight:700;color:#ffb29c}
+</style>
+<div id="find" hidden><div class="bar"><h1 id="f-t"></h1><input id="f-q" placeholder="메모와 할일 검색" autocomplete="off" enterkeyhint="search"><button class="ib" data-a="closefind" aria-label="닫기"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div class="scr" id="s-find"></div></div>
+<div id="pop" hidden><div class="scrim" data-a="closepop" style="z-index:9"></div><div class="sheet fit" id="popb" style="z-index:10" role="dialog" aria-modal="true"></div></div>
+<div id="toast" hidden role="status"><span></span><button data-a="undo">되돌리기</button></div>
+<input type="file" id="file" accept=".json,.txt,application/json,text/plain" hidden>
+</div>
+<script src="app.js"></script>
+</body>
+</html>
